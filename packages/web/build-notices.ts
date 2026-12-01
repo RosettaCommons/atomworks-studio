@@ -11,6 +11,7 @@ export function frontendNotices(): Plugin {
   let outputDirectory: string;
   return {
     name: "frontend-notices",
+    apply: "build",
     configResolved(config) {
       outputDirectory = resolve(config.root, config.build.outDir);
     },

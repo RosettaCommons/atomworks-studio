@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:core": "wasm-pack build ../core --target web --out-dir ../web/src/wasm -- --locked",
+    "build:core": "wasm-pack build ../core --target web --out-dir ../web/src/wasm -- --locked && python3 ../../scripts/wasm_notices.py",
     "dev": "pnpm build:core && vite",
     "build": "pnpm build:core && tsc --noEmit && vite build",
     "preview": "vite preview",

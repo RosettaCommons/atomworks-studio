@@ -1,6 +1,8 @@
 """Reject release refs and artifact directories that could publish the wrong build."""
 
+import hashlib
 import importlib.util
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -67,3 +69,38 @@ def test_normalizes_prerelease_wheel_versions(distribution):
     for path in dist.iterdir():
         path.rename(path.with_name(path.name.replace("0.1.0", "0.1.0rc1")))
     assets.check_manifest(dist, root)
+
+
+@pytest.fixture
+def wasm_assets():
+    wasm, notices = b"wasm-build", b"full license texts"
+    provenance = {
+        "wasm_sha256": hashlib.sha256(wasm).hexdigest(),
+        "notices_sha256": hashlib.sha256(notices).hexdigest(),
+        "packages": [{"name": name} for name in ("wasm-bindgen", "serde-wasm-bindgen")],
+    }
+    return {
+        "assets/annotation_studio_core_bg-build.wasm": wasm,
+        "assets/CIF_WASM_NOTICES.txt": notices,
+        "assets/CIF_WASM_PROVENANCE.json": json.dumps(provenance).encode(),
+    }
+
+
+def test_cif_wasm_provenance_accepts_matching_artifacts(wasm_assets):
+    assets.check_cif_wasm(wasm_assets, "", "test wheel")
+
+
+@pytest.mark.parametrize("name", ["annotation_studio_core_bg-build.wasm", "CIF_WASM_NOTICES.txt"])
+def test_cif_wasm_provenance_rejects_stale_artifacts(wasm_assets, name):
+    wasm_assets["assets/" + name] += b"changed"
+    with pytest.raises(AssertionError, match="differ.*provenance"):
+        assets.check_cif_wasm(wasm_assets, "", "test wheel")
+
+
+def test_cif_wasm_provenance_rejects_missing_binding_licenses(wasm_assets):
+    key = "assets/CIF_WASM_PROVENANCE.json"
+    provenance = json.loads(wasm_assets[key])
+    provenance["packages"] = [{"name": "wasm-bindgen"}]
+    wasm_assets[key] = json.dumps(provenance).encode()
+    with pytest.raises(AssertionError):
+        assets.check_cif_wasm(wasm_assets, "", "test wheel")

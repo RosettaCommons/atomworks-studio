@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import re
 import tarfile
 import tomllib
@@ -21,6 +22,21 @@ _SDIST_PACKAGES = {
     "atomworks_studio_pymol": "packages/pymol-plugin/atomworks_studio_pymol",
     "atomworks_studio_rfd4": "providers/rfd4/atomworks_studio_rfd4",
 }
+
+
+def check_cif_wasm(contents: dict[str, bytes], prefix: str, label: str) -> None:
+    names = {name.removeprefix(prefix) for name in contents if name.startswith(prefix)}
+    provenance = json.loads(contents[prefix + "assets/CIF_WASM_PROVENANCE.json"])
+    core = [name for name in names if name.startswith("assets/annotation_studio_core_bg-") and name.endswith(".wasm")]
+    assert len(core) == 1, f"{label}: expected exactly one CIF WASM binary"
+    assert (
+        hashlib.sha256(contents[prefix + core[0]]).hexdigest() == provenance["wasm_sha256"]
+    ), f"{label}: CIF WASM differs from its provenance"
+    notices = contents[prefix + "assets/CIF_WASM_NOTICES.txt"]
+    assert (
+        hashlib.sha256(notices).hexdigest() == provenance["notices_sha256"]
+    ), f"{label}: CIF WASM notices differ from their provenance"
+    assert {"wasm-bindgen", "serde-wasm-bindgen"} <= {p["name"] for p in provenance["packages"]}
 
 
 def check_archive(path: Path) -> None:
@@ -57,11 +73,14 @@ def check_archive(path: Path) -> None:
         "refold-panel.js",
         "design-card.js",
         "assets/patinae_web_bg.wasm",
+        "assets/CIF_WASM_NOTICES.txt",
+        "assets/CIF_WASM_PROVENANCE.json",
     }
     assert required <= names, f"{path.name}: missing {sorted(required - names)}"
-    assert any(name.startswith("assets/annotation_studio_core_bg-") and name.endswith(".wasm") for name in names), (
-        f"{path.name}: CIF WASM is missing"
-    )
+    assert any(
+        name.startswith("assets/annotation_studio_core_bg-") and name.endswith(".wasm") for name in names
+    ), f"{path.name}: CIF WASM is missing"
+    check_cif_wasm(contents, prefix, path.name)
     index = contents[prefix + "index.html"].decode()
     for asset in re.findall(r'(?:src|href)="(/assets/[^"]+)"', index):
         assert asset.lstrip("/") in names, f"{path.name}: missing {asset}"
@@ -92,9 +111,9 @@ def check_manifest(directory: Path, root: Path) -> None:
     stem = project["name"].replace("-", "_") + "-" + str(Version(project["version"]))
     expected = {stem + "-py3-none-any.whl", stem + ".tar.gz"}
     actual = {path.name for path in directory.iterdir() if path.is_file() and path.name != ".gitignore"}
-    assert actual == expected, (
-        f"Distribution manifest mismatch: missing={expected - actual}, unexpected={actual - expected}"
-    )
+    assert (
+        actual == expected
+    ), f"Distribution manifest mismatch: missing={expected - actual}, unexpected={actual - expected}"
 
 
 def main() -> None:

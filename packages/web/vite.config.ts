@@ -4,6 +4,17 @@ import type { Plugin } from "vite";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+function cifWasmNotices(): Plugin {
+  return {
+    name: "cif-wasm-notices",
+    generateBundle() {
+      for (const name of ["CIF_WASM_NOTICES.txt", "CIF_WASM_PROVENANCE.json"]) {
+        this.emitFile({ type: "asset", fileName: `assets/${name}`, source: readFileSync(resolve("src/wasm", name)) });
+      }
+    },
+  };
+}
+
 function patinaeWasmAsset(): Plugin {
   return {
     name: "patinae-wasm-asset",
@@ -82,7 +93,7 @@ export default defineConfig({
   define: {
     __STUDIO_VERSION__: JSON.stringify(process.env.ANNOTATION_STUDIO_VERSION ?? version),
   },
-  plugins: [patinaeWasmAsset(), safariParsableRegex(), versionServiceWorker()],
+  plugins: [patinaeWasmAsset(), cifWasmNotices(), safariParsableRegex(), versionServiceWorker()],
   server: {
     host: "127.0.0.1",
     port: 5173,

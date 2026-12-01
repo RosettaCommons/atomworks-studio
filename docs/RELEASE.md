@@ -44,6 +44,14 @@ that embed Studio through `window.atomworksStudio` (see
 the files themselves rather than installing the wheel. It is extracted from the
 wheel that was just verified, so the two are identical by construction.
 
+The browser bundle includes `assets/CIF_WASM_NOTICES.txt` and
+`assets/CIF_WASM_PROVENANCE.json`. These cover the CIF core's locked Rust
+normal/build dependencies, including procedural macros, and record the source
+revision, tool versions, lockfile hash and WASM hash. Archive checks verify the
+binary and notice hashes. Embedders must retain both files alongside their
+JavaScript dependency notices; these CIF-core records do not cover Patinae's
+separate renderer or its dependencies.
+
 ## Cut a release
 
 1. Update `VERSION` and the Python, JavaScript, and Rust package versions.

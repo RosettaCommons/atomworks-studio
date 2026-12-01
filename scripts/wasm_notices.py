@@ -24,7 +24,10 @@ def run(*args: str) -> str:
     return subprocess.check_output(args, cwd=ROOT, text=True).strip()
 
 
-def main() -> None:
+def inventory(root: Path, package_name: str, license_root: Path | None = None) -> tuple[str, list[dict]]:
+    def run(*args: str) -> str:
+        return subprocess.check_output(args, cwd=root, text=True).strip()
+
     metadata = json.loads(
         run("cargo", "metadata", "--format-version", "1", "--locked", "--filter-platform", "wasm32-unknown-unknown")
     )
@@ -33,7 +36,7 @@ def main() -> None:
         "tree",
         "--locked",
         "-p",
-        "annotation-studio-core",
+        package_name,
         "--target",
         "wasm32-unknown-unknown",
         "--edges",
@@ -46,12 +49,11 @@ def main() -> None:
     selected = set(re.findall(r"^([\w-]+) v([^\s]+)", tree, re.MULTILINE))
     packages = {(p["name"], p["version"]): p for p in metadata["packages"]}
     if not selected or not selected <= packages.keys():
-        raise RuntimeError("CIF core dependency tree does not match Cargo metadata")
+        raise RuntimeError("Dependency tree does not match Cargo metadata")
 
     notices = [
-        "AtomWorks Studio CIF WebAssembly core\n"
-        "Locked normal/build dependencies for wasm32-unknown-unknown.\n"
-        "Includes build tools and macros; excludes test-only crates and the Patinae renderer.\n"
+        f"{package_name} WebAssembly dependencies\n"
+        "Locked normal/build dependencies for wasm32-unknown-unknown, including macros.\n"
     ]
     inventory = []
     for key in sorted(selected):
@@ -64,8 +66,13 @@ def main() -> None:
         }
         if package.get("license_file"):
             files.add(directory / package["license_file"])
-        if package["name"] == "annotation-studio-core":
-            files.add(ROOT / "LICENSE.md")
+        if not package.get("source"):
+            files.add(
+                (license_root or root) / ("LICENSE.md" if package_name == "annotation-studio-core" else "LICENSE")
+            )
+        # profiling 1.0.17 omits its workspace's license files from the crate.
+        if package["name"] == "profiling" and package["version"] == "1.0.17":
+            files.update((ROOT / "vendor/patinae/profiling-1.0.17").glob("LICENSE-*"))
         if not package.get("license") or not files or any(not p.is_file() for p in files):
             raise RuntimeError(f"Missing license declaration or full notice text: {key}")
         notices.append(f"\n{'=' * 72}\n{key[0]} {key[1]} | {package['license']}\n")
@@ -81,8 +88,13 @@ def main() -> None:
             }
         )
 
+    return "".join(notices), inventory
+
+
+def main() -> None:
+    notices, packages = inventory(ROOT, "annotation-studio-core")
     notice_path = OUTPUT / "CIF_WASM_NOTICES.txt"
-    notice_path.write_text("".join(notices))
+    notice_path.write_text(notices)
     artifact = OUTPUT / "annotation_studio_core_bg.wasm"
     provenance = {
         "component": "annotation-studio-core",
@@ -95,10 +107,10 @@ def main() -> None:
         "wasm_sha256": digest(artifact),
         "notices_sha256": digest(notice_path),
         "tools": {name: run(name, "--version") for name in ("rustc", "cargo", "wasm-pack")},
-        "packages": inventory,
+        "packages": packages,
     }
     (OUTPUT / "CIF_WASM_PROVENANCE.json").write_text(json.dumps(provenance, indent=2) + "\n")
-    print(f"CIF WebAssembly: complete notices for {len(inventory)} locked packages")
+    print(f"CIF WebAssembly: complete notices for {len(packages)} locked packages")
 
 
 if __name__ == "__main__":

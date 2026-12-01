@@ -1,0 +1,40 @@
+{
+  "name": "h264-mp4-encoder",
+  "version": "1.0.12",
+  "method": "published npm binary and declared upstream build recipe; not a rebuild claim",
+  "repository": "https://github.com/TrevorSundberg/h264-mp4-encoder",
+  "source_revision": "6d177fd043157606224cef4702e134dd31f6adfa",
+  "module_path": "./embuild/dist/h264-mp4-encoder.node.js",
+  "module_sha256": "f8df9c1791b249f75e5cef77f8e32a135b4cdb2c918a0c4593669e8571085c0c",
+  "wasm_sha256": "32b6c253da5768b97ef3e4a6b22310c73698179e9033b97fe245a0d6e4210e37",
+  "notices_sha256": "45f2f8320cbb2e60420099b0a07ccf1bdce42493a57206ed82bd1be9ec1bf041",
+  "source_archive": "assets/H264_MP4V2_SOURCE.tar.gz",
+  "source_archive_sha256": "4b504800eb7a237831879b3f69351319ed86d341ff8bbcc5701c6c9d3e232b63",
+  "components": [
+    {
+      "name": "libmp4v2",
+      "license": "MPL-1.1",
+      "repository": "https://github.com/TrevorSundberg/libmp4v2",
+      "revision": "d49b4466ed76fc23b59e31a5f7f10f34b30ad7c4"
+    },
+    {
+      "name": "minih264",
+      "license": "CC0-1.0",
+      "repository": "https://github.com/TrevorSundberg/minih264",
+      "revision": "25f441086ac8f2eef1c883476c095f9397843ac8"
+    }
+  ],
+  "runtime": {
+    "name": "Emscripten",
+    "version": "1.39.15",
+    "revision": "7ef236c385c94598836356664446c750d64bffa1",
+    "license_files": {
+      "LICENSE": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86",
+      "system/lib/libc/musl/COPYRIGHT": "70ca142d257e2690a1f8eda8a296e64a6d1b16d8aee6784f8ddcf67f3163635d",
+      "system/lib/libcxx/LICENSE.TXT": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b",
+      "system/lib/libcxxabi/LICENSE.TXT": "e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c",
+      "system/lib/compiler-rt/LICENSE.TXT": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d",
+      "system/lib/libunwind/LICENSE.TXT": "ff6be834342dade210cbd1cfcbe57c13f88e7e43f889787d0fb01645059a86de"
+    }
+  }
+}

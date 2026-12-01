@@ -17,7 +17,7 @@ import { chromiumLaunchOptions } from '../../../scripts/browser.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 export const CACHE = process.env.DESIGN_CARD_FIXTURES ?? join(here, '.cache', 'rcsb');
 
-async function rcsbFixture(url) {
+export async function rcsbFixture(url) {
   const name = /\/ligands\/view\/(\w+)\.cif/.exec(url) ? `ccd_${/\/ligands\/view\/(\w+)\.cif/.exec(url)[1]}.cif` : `${/\/download\/(\w+)\.cif/.exec(url)?.[1]}.cif`;
   const path = join(CACHE, name);
   if (existsSync(path)) return readFileSync(path);

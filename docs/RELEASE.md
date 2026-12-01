@@ -44,13 +44,30 @@ that embed Studio through `window.atomworksStudio` (see
 the files themselves rather than installing the wheel. It is extracted from the
 wheel that was just verified, so the two are identical by construction.
 
-The browser bundle includes `assets/CIF_WASM_NOTICES.txt` and
-`assets/CIF_WASM_PROVENANCE.json`. These cover the CIF core's locked Rust
-normal/build dependencies, including procedural macros, and record the source
-revision, tool versions, lockfile hash and WASM hash. Archive checks verify the
-binary and notice hashes. Embedders must retain both files alongside their
-JavaScript dependency notices; these CIF-core records do not cover Patinae's
-separate renderer or its dependencies.
+The browser bundle retains three notice/provenance pairs in `assets/`:
+`FRONTEND_*` covers the emitted JavaScript module graph (including lazy chunks),
+`CIF_WASM_*` covers the locked CIF Rust core, and `PATINAE_WASM_*` covers the
+checksum-verified Patinae vendor artifact and its locked Rust/npm source inventory.
+All include full license texts and hashes; embedders must retain them. Archive
+checks verify notices against their inventories and binaries against their hashes.
+
+The frontend inventory also includes the MP4 encoder's embedded WebAssembly:
+`libmp4v2` (MPL 1.1), `minih264` (CC0), and the declared Emscripten runtime
+licenses. The complete pinned MPL-covered source accompanies every browser bundle
+as `assets/H264_MP4V2_SOURCE.tar.gz`. This is a source/recipe audit of the npm
+binary, not a claim to have reproduced it. To regenerate, check out the npm
+release's revision recorded in `vendor/h264-mp4-encoder/WASM_PROVENANCE.json`,
+initialize its submodules, and run `python scripts/h264_notices.py /path/to/source
+/path/to/installed/h264-mp4-encoder`. It fetches runtime license texts from the
+pinned Emscripten revision and rejects mismatched source revisions.
+
+To update Patinae notices, check out the revision in `vendor/patinae/UPSTREAM.toml`,
+apply its exact patch series and run `npm ci --ignore-scripts` in that checkout's
+`web/` directory. Run `python scripts/patinae_notices.py /path/to/patinae`, then
+commit the generated vendor notices and provenance with the new artifact pin.
+This records an audit of the pinned vendor recipe, not a claim to have rebuilt its
+binary. The profiling 1.0.17 crate omits its workspace licenses; the retained copies
+come from the exact source revision recorded in its `.cargo_vcs_info.json`.
 
 ## Cut a release
 

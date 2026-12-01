@@ -29,14 +29,31 @@ def check_cif_wasm(contents: dict[str, bytes], prefix: str, label: str) -> None:
     provenance = json.loads(contents[prefix + "assets/CIF_WASM_PROVENANCE.json"])
     core = [name for name in names if name.startswith("assets/annotation_studio_core_bg-") and name.endswith(".wasm")]
     assert len(core) == 1, f"{label}: expected exactly one CIF WASM binary"
-    assert (
-        hashlib.sha256(contents[prefix + core[0]]).hexdigest() == provenance["wasm_sha256"]
-    ), f"{label}: CIF WASM differs from its provenance"
+    assert hashlib.sha256(contents[prefix + core[0]]).hexdigest() == provenance["wasm_sha256"], (
+        f"{label}: CIF WASM differs from its provenance"
+    )
     notices = contents[prefix + "assets/CIF_WASM_NOTICES.txt"]
-    assert (
-        hashlib.sha256(notices).hexdigest() == provenance["notices_sha256"]
-    ), f"{label}: CIF WASM notices differ from their provenance"
+    assert hashlib.sha256(notices).hexdigest() == provenance["notices_sha256"], (
+        f"{label}: CIF WASM notices differ from their provenance"
+    )
     assert {"wasm-bindgen", "serde-wasm-bindgen"} <= {p["name"] for p in provenance["packages"]}
+
+
+def check_frontend_notices(contents: dict[str, bytes], prefix: str, label: str) -> None:
+    for component in ("FRONTEND", "PATINAE_WASM"):
+        provenance = json.loads(contents[prefix + f"assets/{component}_PROVENANCE.json"])
+        notices = contents[prefix + f"assets/{component}_NOTICES.txt"]
+        assert hashlib.sha256(notices).hexdigest() == provenance["notices_sha256"], (
+            f"{label}: stale {component} notices"
+        )
+        assert provenance["packages"], f"{label}: empty {component} inventory"
+        if component == "PATINAE_WASM":
+            artifacts = {"assets/patinae_web_bg.wasm": provenance["wasm_sha256"]}
+        else:
+            artifacts = provenance["artifacts"]
+            assert artifacts, f"{label}: empty frontend artifact inventory"
+        for name, expected in artifacts.items():
+            assert hashlib.sha256(contents[prefix + name]).hexdigest() == expected, f"{label}: stale frontend {name}"
 
 
 def check_archive(path: Path) -> None:
@@ -77,10 +94,11 @@ def check_archive(path: Path) -> None:
         "assets/CIF_WASM_PROVENANCE.json",
     }
     assert required <= names, f"{path.name}: missing {sorted(required - names)}"
-    assert any(
-        name.startswith("assets/annotation_studio_core_bg-") and name.endswith(".wasm") for name in names
-    ), f"{path.name}: CIF WASM is missing"
+    assert any(name.startswith("assets/annotation_studio_core_bg-") and name.endswith(".wasm") for name in names), (
+        f"{path.name}: CIF WASM is missing"
+    )
     check_cif_wasm(contents, prefix, path.name)
+    check_frontend_notices(contents, prefix, path.name)
     index = contents[prefix + "index.html"].decode()
     for asset in re.findall(r'(?:src|href)="(/assets/[^"]+)"', index):
         assert asset.lstrip("/") in names, f"{path.name}: missing {asset}"
@@ -111,9 +129,9 @@ def check_manifest(directory: Path, root: Path) -> None:
     stem = project["name"].replace("-", "_") + "-" + str(Version(project["version"]))
     expected = {stem + "-py3-none-any.whl", stem + ".tar.gz"}
     actual = {path.name for path in directory.iterdir() if path.is_file() and path.name != ".gitignore"}
-    assert (
-        actual == expected
-    ), f"Distribution manifest mismatch: missing={expected - actual}, unexpected={actual - expected}"
+    assert actual == expected, (
+        f"Distribution manifest mismatch: missing={expected - actual}, unexpected={actual - expected}"
+    )
 
 
 def main() -> None:

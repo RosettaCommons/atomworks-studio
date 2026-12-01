@@ -44,13 +44,20 @@ that embed Studio through `window.atomworksStudio` (see
 the files themselves rather than installing the wheel. It is extracted from the
 wheel that was just verified, so the two are identical by construction.
 
-The browser bundle includes `assets/CIF_WASM_NOTICES.txt` and
-`assets/CIF_WASM_PROVENANCE.json`. These cover the CIF core's locked Rust
-normal/build dependencies, including procedural macros, and record the source
-revision, tool versions, lockfile hash and WASM hash. Archive checks verify the
-binary and notice hashes. Embedders must retain both files alongside their
-JavaScript dependency notices; these CIF-core records do not cover Patinae's
-separate renderer or its dependencies.
+The browser bundle retains three notice/provenance pairs in `assets/`:
+`FRONTEND_*` covers the emitted JavaScript module graph (including lazy chunks),
+`CIF_WASM_*` covers the locked CIF Rust core, and `PATINAE_WASM_*` covers the
+checksum-verified Patinae vendor artifact and its locked Rust/npm source inventory.
+All include full license texts and hashes; embedders must retain them. Archive
+checks verify notices against their inventories and binaries against their hashes.
+
+To update Patinae notices, check out the revision in `vendor/patinae/UPSTREAM.toml`,
+apply its exact patch series and run `npm ci --ignore-scripts` in that checkout's
+`web/` directory. Run `python scripts/patinae_notices.py /path/to/patinae`, then
+commit the generated vendor notices and provenance with the new artifact pin.
+This records an audit of the pinned vendor recipe, not a claim to have rebuilt its
+binary. The profiling 1.0.17 crate omits its workspace licenses; the retained copies
+come from the exact source revision recorded in its `.cargo_vcs_info.json`.
 
 ## Cut a release
 

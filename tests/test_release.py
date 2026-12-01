@@ -104,3 +104,31 @@ def test_cif_wasm_provenance_rejects_missing_binding_licenses(wasm_assets):
     wasm_assets[key] = json.dumps(provenance).encode()
     with pytest.raises(AssertionError):
         assets.check_cif_wasm(wasm_assets, "", "test wheel")
+
+
+@pytest.fixture
+def frontend_assets():
+    notices = b"complete frontend notices"
+    javascript, wasm = b"built javascript", b"Patinae wasm"
+    base = {"notices_sha256": hashlib.sha256(notices).hexdigest(), "packages": [{"name": "dependency"}]}
+    frontend = base | {"artifacts": {"assets/app.js": hashlib.sha256(javascript).hexdigest()}}
+    patinae = base | {"wasm_sha256": hashlib.sha256(wasm).hexdigest()}
+    return {
+        "assets/FRONTEND_NOTICES.txt": notices,
+        "assets/PATINAE_WASM_NOTICES.txt": notices,
+        "assets/FRONTEND_PROVENANCE.json": json.dumps(frontend).encode(),
+        "assets/PATINAE_WASM_PROVENANCE.json": json.dumps(patinae).encode(),
+        "assets/app.js": javascript,
+        "assets/patinae_web_bg.wasm": wasm,
+    }
+
+
+def test_accepts_matching_frontend_notices(frontend_assets):
+    assets.check_frontend_notices(frontend_assets, "", "test wheel")
+
+
+@pytest.mark.parametrize("name", ["app.js", "patinae_web_bg.wasm", "PATINAE_WASM_NOTICES.txt", "FRONTEND_NOTICES.txt"])
+def test_rejects_stale_frontend_notices_or_artifacts(frontend_assets, name):
+    frontend_assets["assets/" + name] += b"modified"
+    with pytest.raises(AssertionError, match="stale"):
+        assets.check_frontend_notices(frontend_assets, "", "test wheel")

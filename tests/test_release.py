@@ -93,7 +93,7 @@ def test_cif_wasm_provenance_accepts_matching_artifacts(wasm_assets):
 @pytest.mark.parametrize("name", ["annotation_studio_core_bg-build.wasm", "CIF_WASM_NOTICES.txt"])
 def test_cif_wasm_provenance_rejects_stale_artifacts(wasm_assets, name):
     wasm_assets["assets/" + name] += b"changed"
-    with pytest.raises(AssertionError, match="differ.*provenance"):
+    with pytest.raises(AssertionError, match=r"differ.*provenance"):
         assets.check_cif_wasm(wasm_assets, "", "test wheel")
 
 

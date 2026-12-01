@@ -3,6 +3,19 @@ import { defineConfig } from "vite";
 import type { Plugin } from "vite";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { frontendNotices } from "./build-notices";
+
+function cifWasmNotices(): Plugin {
+  return {
+    name: "cif-wasm-notices",
+    generateBundle() {
+      for (const name of ["CIF_WASM_NOTICES.txt", "CIF_WASM_PROVENANCE.json"]) {
+        this.emitFile({ type: "asset", fileName: `assets/${name}`, source: readFileSync(resolve("src/wasm", name)) });
+      }
+    },
+  };
+}
 
 function patinaeWasmAsset(): Plugin {
   return {
@@ -19,11 +32,20 @@ function patinaeWasmAsset(): Plugin {
       };
     },
     closeBundle() {
+      const vendor = resolve("../../vendor/patinae");
+      const provenance = JSON.parse(readFileSync(resolve(vendor, "WASM_PROVENANCE.json"), "utf8"));
+      const digest = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
+      if (digest(resolve("node_modules/@baker-laboratory/patinae-viewer/dist/patinae_web_bg.wasm")) !== provenance.wasm_sha256
+          || digest(resolve(vendor, "THIRD_PARTY_NOTICES.txt")) !== provenance.notices_sha256) {
+        throw new Error("Patinae WASM or notices differ from the audited vendor artifact");
+      }
       mkdirSync(resolve("dist/assets"), { recursive: true });
       copyFileSync(
         resolve("node_modules/@baker-laboratory/patinae-viewer/dist/patinae_web_bg.wasm"),
         resolve("dist/assets/patinae_web_bg.wasm"),
       );
+      copyFileSync(resolve(vendor, "THIRD_PARTY_NOTICES.txt"), resolve("dist/assets/PATINAE_WASM_NOTICES.txt"));
+      copyFileSync(resolve(vendor, "WASM_PROVENANCE.json"), resolve("dist/assets/PATINAE_WASM_PROVENANCE.json"));
     },
   };
 }
@@ -82,7 +104,7 @@ export default defineConfig({
   define: {
     __STUDIO_VERSION__: JSON.stringify(process.env.ANNOTATION_STUDIO_VERSION ?? version),
   },
-  plugins: [patinaeWasmAsset(), safariParsableRegex(), versionServiceWorker()],
+  plugins: [patinaeWasmAsset(), cifWasmNotices(), safariParsableRegex(), versionServiceWorker(), frontendNotices()],
   server: {
     host: "127.0.0.1",
     port: 5173,

@@ -10,7 +10,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { startBed, fakeProviderSource, CACHE } from './design-card-bed.mjs';
+import { startBed, fakeProviderSource, CACHE, rcsbFixture } from './design-card-bed.mjs';
 
 const bed = await startBed();
 const { page } = bed;
@@ -650,6 +650,7 @@ try {
     await page.evaluate(() => window.__card.destroy());
     await bed.open('card=1&viewer=molstar');
     await mount();
+    assert.ok(await rcsbFixture('https://files.rcsb.org/download/1J79.cif'), 'PDB 1J79 fixture is available');
     await page.locator('#file-input').setInputFiles(join(CACHE, '1J79.cif'));
     await page.waitForFunction(() => document.querySelectorAll('#rfd4p-chain-list .rfd4p-sub-open').length > 0);
     assert.equal(await text('#rfd4p-task-label'), 'Nothing to design');

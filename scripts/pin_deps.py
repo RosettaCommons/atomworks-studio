@@ -25,6 +25,13 @@ def main() -> None:
 
     patches = sorted((ROOT / "vendor/patinae/patches").glob("*.patch"))
     assert patches, "Patinae patch series is empty"
+    provenance = json.loads((ROOT / "vendor/patinae/WASM_PROVENANCE.json").read_text())
+    assert provenance["repository"] == patinae["repository"]
+    assert provenance["source_revision"] == patinae["revision"], "Regenerate Patinae notices for the pinned source"
+    assert provenance["artifact_sha256"] == patinae["artifact_sha256"]
+    assert provenance["patches"] == {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in patches}
+    notices = ROOT / "vendor/patinae/THIRD_PARTY_NOTICES.txt"
+    assert hashlib.sha256(notices.read_bytes()).hexdigest() == provenance["notices_sha256"]
 
     atomworks_requirement = f"atomworks[ml]=={manifest['atomworks']['version']}"
     dependencies = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["dependencies"]

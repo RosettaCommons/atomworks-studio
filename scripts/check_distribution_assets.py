@@ -52,6 +52,11 @@ def check_frontend_notices(contents: dict[str, bytes], prefix: str, label: str) 
         else:
             artifacts = provenance["artifacts"]
             assert artifacts, f"{label}: empty frontend artifact inventory"
+            if any(p["name"] == "h264-mp4-encoder" for p in provenance["packages"]):
+                native = next(p for p in provenance["embedded_wasm"] if p["name"] == "h264-mp4-encoder")
+                licenses = {p["name"]: p["license"] for p in native["components"]}
+                assert licenses["libmp4v2"] == "MPL-1.1" and licenses["minih264"] == "CC0-1.0"
+                assert artifacts[native["source_archive"]] == native["source_archive_sha256"]
         for name, expected in artifacts.items():
             assert hashlib.sha256(contents[prefix + name]).hexdigest() == expected, f"{label}: stale frontend {name}"
 

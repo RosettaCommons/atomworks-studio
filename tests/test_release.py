@@ -132,3 +132,33 @@ def test_rejects_stale_frontend_notices_or_artifacts(frontend_assets, name):
     frontend_assets["assets/" + name] += b"modified"
     with pytest.raises(AssertionError, match="stale"):
         assets.check_frontend_notices(frontend_assets, "", "test wheel")
+
+
+def test_mp4_binary_requires_native_notices_and_source(frontend_assets):
+    key = "assets/FRONTEND_PROVENANCE.json"
+    provenance = json.loads(frontend_assets[key])
+    provenance["packages"].append({"name": "h264-mp4-encoder"})
+    frontend_assets[key] = json.dumps(provenance).encode()
+    with pytest.raises(KeyError, match="embedded_wasm"):
+        assets.check_frontend_notices(frontend_assets, "", "test wheel")
+
+    source_path = "assets/H264_MP4V2_SOURCE.tar.gz"
+    source = b"pinned MPL source archive"
+    source_hash = hashlib.sha256(source).hexdigest()
+    provenance["embedded_wasm"] = [
+        {
+            "name": "h264-mp4-encoder",
+            "source_archive": source_path,
+            "source_archive_sha256": source_hash,
+            "components": [{"name": "libmp4v2", "license": "MPL-1.1"}, {"name": "minih264", "license": "CC0-1.0"}],
+        }
+    ]
+    provenance["artifacts"][source_path] = source_hash
+    frontend_assets[key] = json.dumps(provenance).encode()
+    with pytest.raises(KeyError, match="H264_MP4V2_SOURCE"):
+        assets.check_frontend_notices(frontend_assets, "", "test wheel")
+    frontend_assets[source_path] = source
+    assets.check_frontend_notices(frontend_assets, "", "test wheel")
+    frontend_assets[source_path] += b"tampered"
+    with pytest.raises(AssertionError, match="stale"):
+        assets.check_frontend_notices(frontend_assets, "", "test wheel")

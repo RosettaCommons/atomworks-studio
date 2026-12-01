@@ -38,6 +38,8 @@ export function frontendNotices(): Plugin {
       if (!packages.size) throw new Error("No bundled npm packages found");
       let notices = "AtomWorks Studio browser application\n\n" + readFileSync(resolve("../../LICENSE.md"), "utf8");
       const inventory = [];
+      const embeddedWasm = [];
+      const additionalArtifacts: Record<string, string> = {};
       for (const [key, pkg] of [...packages].sort(([a], [b]) => a.localeCompare(b))) {
         const files = readdirSync(pkg.directory, { withFileTypes: true })
           .filter(file => file.isFile() && /^(licen[cs]e|copying|notice|copyright)([._-]|$)/i.test(file.name))
@@ -51,16 +53,30 @@ export function frontendNotices(): Plugin {
           hashes[file] = sha256(text);
         }
         inventory.push({ name: pkg.name, version: pkg.version, license: pkg.license, notices: hashes });
+        if (pkg.name === "h264-mp4-encoder") {
+          const vendor = resolve("../../vendor/h264-mp4-encoder");
+          const native = JSON.parse(readFileSync(join(vendor, "WASM_PROVENANCE.json"), "utf8"));
+          const nativeNotices = readFileSync(join(vendor, "THIRD_PARTY_NOTICES.txt"), "utf8");
+          const source = readFileSync(join(vendor, "MPL_SOURCE.tar.gz"));
+          if (pkg.version !== native.version || sha256(readFileSync(join(pkg.directory, native.module_path))) !== native.module_sha256
+            || sha256(nativeNotices) !== native.notices_sha256 || sha256(source) !== native.source_archive_sha256) {
+            throw new Error("Stale MP4 WebAssembly notices or source archive; rerun scripts/h264_notices.py");
+          }
+          notices += `\n${nativeNotices}`;
+          embeddedWasm.push(native);
+          this.emitFile({ type: "asset", fileName: native.source_archive, source });
+          additionalArtifacts[native.source_archive] = native.source_archive_sha256;
+        }
       }
       notices = notices.split(/\r?\n/).map(line => line.trimEnd()).join("\n").trimEnd() + "\n";
-      const artifacts: Record<string, string> = {};
+      const artifacts: Record<string, string> = { ...additionalArtifacts };
       for (const output of Object.values(bundle)) {
         artifacts[output.fileName] = sha256(output.type === "chunk" ? output.code : output.source);
       }
       const provenance = {
         source_revision: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
         pnpm_lock_sha256: sha256(readFileSync(resolve("../../pnpm-lock.yaml"))),
-        notices_sha256: sha256(notices), packages: inventory, artifacts,
+        notices_sha256: sha256(notices), packages: inventory, artifacts, embedded_wasm: embeddedWasm,
         additional_inventories: ["CIF_WASM_PROVENANCE.json", "PATINAE_WASM_PROVENANCE.json"],
       };
       this.emitFile({ type: "asset", fileName: "assets/FRONTEND_NOTICES.txt", source: notices });

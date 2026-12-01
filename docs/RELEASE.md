@@ -51,6 +51,16 @@ checksum-verified Patinae vendor artifact and its locked Rust/npm source invento
 All include full license texts and hashes; embedders must retain them. Archive
 checks verify notices against their inventories and binaries against their hashes.
 
+The frontend inventory also includes the MP4 encoder's embedded WebAssembly:
+`libmp4v2` (MPL 1.1), `minih264` (CC0), and the declared Emscripten runtime
+licenses. The complete pinned MPL-covered source accompanies every browser bundle
+as `assets/H264_MP4V2_SOURCE.tar.gz`. This is a source/recipe audit of the npm
+binary, not a claim to have reproduced it. To regenerate, check out the npm
+release's revision recorded in `vendor/h264-mp4-encoder/WASM_PROVENANCE.json`,
+initialize its submodules, and run `python scripts/h264_notices.py /path/to/source
+/path/to/installed/h264-mp4-encoder`. It fetches runtime license texts from the
+pinned Emscripten revision and rejects mismatched source revisions.
+
 To update Patinae notices, check out the revision in `vendor/patinae/UPSTREAM.toml`,
 apply its exact patch series and run `npm ci --ignore-scripts` in that checkout's
 `web/` directory. Run `python scripts/patinae_notices.py /path/to/patinae`, then

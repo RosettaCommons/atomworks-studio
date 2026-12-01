@@ -2,7 +2,7 @@
   "component": "annotation-studio-core",
   "studio_version": "0.0.14",
   "repository": "https://github.com/RosettaCommons/atomworks-studio",
-  "source_revision": "dac6af8af2871173e8ab83d633620efd8827b2dd",
+  "source_revision": "6312bbc3ed389ed6c63c5791880b7ef051a5d0cc",
   "source_dirty": false,
   "target": "wasm32-unknown-unknown",
   "cargo_lock_sha256": "13c9bafd5941dd4fdbd3259714227a6dbbaa66b857f7c9047c2fae3358901d6e",

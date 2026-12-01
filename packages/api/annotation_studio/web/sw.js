@@ -1,4 +1,4 @@
-const CACHE = "annotation-studio-shell-development-1796166305672";
+const CACHE = "annotation-studio-shell-development-1796169526800";
 const SHELL = ["/", "/manifest.webmanifest", "/annotation-studio.svg", "/atomworks_logo_dark.svg"];
 
 self.addEventListener("install", (event) => {

@@ -263,17 +263,18 @@ try {
       const otherAnnotation = (await (await page.request.get(new URL(
         `/api/v1/sessions/${payload.session_id}/annotations/${otherName}`, baseUrl,
       ).toString())).json()).annotation;
+      // Clicking an active row deselects it without fetching. Clear it before starting the race.
+      await cathRow.click();
+      assert.equal(await cathRow.getAttribute("aria-pressed"), "false");
       const inspectUrl = new URL(`/api/v1/sessions/${payload.session_id}/annotations/cath_label`, baseUrl).toString();
       let releaseInspection;
-      let markInspectionReceived;
-      const inspectionReceived = new Promise((resolve) => { markInspectionReceived = resolve; });
       const delayedInspection = new Promise((resolve) => { releaseInspection = resolve; });
       await page.route(inspectUrl, async (route) => {
         const result = await route.fetch();
-        markInspectionReceived();
         await delayedInspection;
         await route.fulfill({ response: result });
       });
+      const inspectionReceived = page.waitForRequest(inspectUrl, { timeout: 30_000 });
       await cathRow.click();
       await inspectionReceived;
       await page.locator("#annotation-list > .annotation-row").filter({ hasText: otherAnnotation.label }).click();

@@ -83,6 +83,27 @@ that embed Studio through <code class="docutils literal notranslate"><span class
 <a class="reference internal" href="INTEGRATIONS.html#embedding-studio-in-a-page"><span class="std std-ref">Embedding Studio in a page</span></a>) and serve
 the files themselves rather than installing the wheel. It is extracted from the
 wheel that was just verified, so the two are identical by construction.</p>
+<p>The browser bundle retains three notice/provenance pairs in <code class="docutils literal notranslate"><span class="pre">assets/</span></code>:
+<code class="docutils literal notranslate"><span class="pre">FRONTEND_*</span></code> covers the emitted JavaScript module graph (including lazy chunks),
+<code class="docutils literal notranslate"><span class="pre">CIF_WASM_*</span></code> covers the locked CIF Rust core, and <code class="docutils literal notranslate"><span class="pre">PATINAE_WASM_*</span></code> covers the
+checksum-verified Patinae vendor artifact and its locked Rust/npm source inventory.
+All include full license texts and hashes; embedders must retain them. Archive
+checks verify notices against their inventories and binaries against their hashes.</p>
+<p>The frontend inventory also includes the MP4 encoder’s embedded WebAssembly:
+<code class="docutils literal notranslate"><span class="pre">libmp4v2</span></code> (MPL 1.1), <code class="docutils literal notranslate"><span class="pre">minih264</span></code> (CC0), and the declared Emscripten runtime
+licenses. The complete pinned MPL-covered source accompanies every browser bundle
+as <code class="docutils literal notranslate"><span class="pre">assets/H264_MP4V2_SOURCE.tar.gz</span></code>. This is a source/recipe audit of the npm
+binary, not a claim to have reproduced it. To regenerate, check out the npm
+release’s revision recorded in <code class="docutils literal notranslate"><span class="pre">vendor/h264-mp4-encoder/WASM_PROVENANCE.json</span></code>,
+initialize its submodules, and run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">scripts/h264_notices.py</span> <span class="pre">/path/to/source</span> <span class="pre">/path/to/installed/h264-mp4-encoder</span></code>. It fetches runtime license texts from the
+pinned Emscripten revision and rejects mismatched source revisions.</p>
+<p>To update Patinae notices, check out the revision in <code class="docutils literal notranslate"><span class="pre">vendor/patinae/UPSTREAM.toml</span></code>,
+apply its exact patch series and run <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">ci</span> <span class="pre">--ignore-scripts</span></code> in that checkout’s
+<code class="docutils literal notranslate"><span class="pre">web/</span></code> directory. Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">scripts/patinae_notices.py</span> <span class="pre">/path/to/patinae</span></code>, then
+commit the generated vendor notices and provenance with the new artifact pin.
+This records an audit of the pinned vendor recipe, not a claim to have rebuilt its
+binary. The profiling 1.0.17 crate omits its workspace licenses; the retained copies
+come from the exact source revision recorded in its <code class="docutils literal notranslate"><span class="pre">.cargo_vcs_info.json</span></code>.</p>
 </section>
 <section id="cut-a-release">
 <h2>Cut a release<a class="headerlink" href="#cut-a-release" title="Link to this heading">¶</a></h2>
